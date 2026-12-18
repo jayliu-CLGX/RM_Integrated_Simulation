@@ -1,0 +1,7 @@
+
+       actual_ actual_ actual_ actual_       dialed_ dialed_ dialed_ dialed_ nodialed_ nodialed_ nodialed_ nodialed_
+   Obs    30      33      3c      36   runid    30      33      3c      36       30        33        3c        36
+
+    1  0.25000 0.37500 0.25000 0.12500   1    0.2760  0.750   0.9740   0.50    0.301     0.750     0.949      0.50
+    2  0.14286 0.28571 0.42857 0.14286   2    0.1915  0.619   0.9895   0.45    0.214     0.619     0.967      0.45
+

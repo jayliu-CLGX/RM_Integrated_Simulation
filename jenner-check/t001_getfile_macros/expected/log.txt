@@ -1,0 +1,264 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* mock RM simulation output so the getfile macros from macro_getfile.sas can run in isolation */
+4          options dlcreatedir;
+5          %let maxpid=2;
+6          %let dataperiod=3;
+7          %let file=year2018;
+8
+9          libname simroot "./sim";
+NOTE: Library SIMROOT was created.
+NOTE: Libref SIMROOT was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_45a8aa218f0a4c49ac94848a82560446/sim
+10         libname rr1 "./sim/year20181_RM#csv";
+NOTE: Library RR1 was created.
+NOTE: Libref RR1 was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_45a8aa218f0a4c49ac94848a82560446/sim/year20181_RM#csv
+11         libname rr2 "./sim/year20182_RM#csv";
+NOTE: Library RR2 was created.
+NOTE: Libref RR2 was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_45a8aa218f0a4c49ac94848a82560446/sim/year20182_RM#csv
+12
+13         data _null_;
+14         	file "./sim/year20181_RM#csv/Rollrate.csv";
+15         	put "period,s_c_c,s_c_3,s_3_c";
+16         	put "1,0.97,0.02,0.40";
+17         	put "2,0.96,0.03,0.38";
+18         	put "3,0.95,0.04,0.35";
+19         	put "4,0.94,0.05,0.30";
+20         	file "./sim/year20181_RM#csv/Trans.csv";
+21         	put "pctl,period,scur,s30,s60";
+22         	put "-1,1,900,50,20";
+23         	put "-1,2,880,60,25";
+24         	put "-1,3,860,70,30";
+25         	put "-1,9,800,80,40";
+26         	put "50,1,901,51,21";
+27         	file "./sim/year20181_RM#csv/Balances.csv";
+28         	put "count,balance";
+29         	put "1000,250000";
+30         run;
+NOTE: Writing to file './sim/year20181_RM#csv/Balances.csv' (/tmp/work/r_45a8aa218f0a4c49ac94848a82560446/sim/year20181_RM#csv/Balances.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+31
+32         data _null_;
+33         	file "./sim/year20182_RM#csv/Rollrate.csv";
+34         	put "period,s_c_c,s_c_3,s_3_c";
+35         	put "1,0.98,0.01,0.45";
+36         	put "2,0.97,0.02,0.42";
+37         	put "3,0.96,0.03,0.40";
+38         	put "4,0.95,0.04,0.33";
+39         	file "./sim/year20182_RM#csv/Trans.csv";
+40         	put "pctl,period,scur,s30,s60";
+41         	put "-1,1,910,45,15";
+42         	put "-1,2,890,55,20";
+43         	put "-1,3,870,65,25";
+44         	put "-1,9,810,75,35";
+45         	file "./sim/year20182_RM#csv/Balances.csv";
+46         	put "count,balance";
+47         	put "1000,260000";
+48         run;
+NOTE: Writing to file './sim/year20182_RM#csv/Balances.csv' (/tmp/work/r_45a8aa218f0a4c49ac94848a82560446/sim/year20182_RM#csv/Balances.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+49
+50         /* ---- macros below are copied unchanged from macro_getfile.sas ---- */
+51         %macro names(name,maxname);
+52
+53         %do k=1 %to &maxname;
+54         &name&k
+55         %end;
+56
+57         %mend names;
+58         %macro getfile_rollrate(dir,filename,name);
+59         	%do i= 1 %to &maxpid;
+60         		proc import datafile="&dir/&filename.&i._RM#csv/Rollrate.csv"
+61         			out= &NAME.&i replace;
+62         		run;
+63
+64         		data &name.&i;
+65         			set &name.&i;
+66         			runid=&i;
+67         			if period<=&dataperiod.;
+68         		run;
+69         	%end;
+70
+71         	%macro names2(name,maxname);
+72         		%do k=1 %to &maxname;
+73         			&name&k
+74         		%end;
+75         	%mend names2;
+76
+77
+78         	data &name.;
+79         		set %names2(&NAME,&maxpid);
+80         	run;
+81
+82         %mend;
+83
+84         /*************************************************************************************************/
+85         %macro getfile_trans(dir,filename,NAME);
+86         %do i= 1 %to &maxpid;
+87         proc import datafile="&dir/&filename.&i._RM#csv/Trans.csv"
+88         out= tmp&i replace;
+89         run;
+90
+91         data &name.&i;
+92         set tmp&i;
+93         runid=&i;
+94         where pctl=-1;
+95         if period<=&dataperiod.;
+96         run;
+97
+98         %end;
+99
+100        data &name.;
+101        set %names(&NAME,&maxpid);
+102        run;
+103        %mend;
+104
+105        /*************************************************************************************************/
+106        %macro getfile_balances(dir,filename);
+107        %do i= 1 %to &maxpid;
+108        proc import datafile="&dir/&filename.&i._RM#csv/Balances.csv"
+109        out= bal replace;
+110        run;
+111        %end;
+112        %mend;
+113
+114
+115        /* ---- calls ---- */
+116        %getfile_rollrate(./sim,&file,roll);
+4 rows created in WORK.ROLL1 from ./sim/year20181_RM#csv/Rollrate.csv.
+NOTE: WORK.ROLL1 data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.ROLL1.
+NOTE: The data set WORK.ROLL1 has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+4 rows created in WORK.ROLL2 from ./sim/year20182_RM#csv/Rollrate.csv.
+NOTE: WORK.ROLL2 data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.ROLL2.
+NOTE: The data set WORK.ROLL2 has 3 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.ROLL1.
+NOTE: There were 3 observations read from the data set WORK.ROLL2.
+NOTE: The data set WORK.ROLL has 6 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+117        %getfile_trans(./sim,&file,trans);
+5 rows created in WORK.TMP1 from ./sim/year20181_RM#csv/Trans.csv.
+NOTE: WORK.TMP1 data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.TMP1.
+      WHERE pctl=-1;
+NOTE: The data set WORK.TRANS1 has 3 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+4 rows created in WORK.TMP2 from ./sim/year20182_RM#csv/Trans.csv.
+NOTE: WORK.TMP2 data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.TMP2.
+      WHERE pctl=-1;
+NOTE: The data set WORK.TRANS2 has 3 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.TRANS1.
+NOTE: There were 3 observations read from the data set WORK.TRANS2.
+NOTE: The data set WORK.TRANS has 6 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+118        %getfile_balances(./sim,&file);
+1 rows created in WORK.BAL from ./sim/year20181_RM#csv/Balances.csv.
+NOTE: WORK.BAL data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+1 rows created in WORK.BAL from ./sim/year20182_RM#csv/Balances.csv.
+NOTE: WORK.BAL data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+119
+120        proc print data=roll; run;
+
+NOTE: There were 6 observations read from the data set WORK.ROLL.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+121        proc print data=trans; run;
+
+NOTE: There were 6 observations read from the data set WORK.TRANS.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+122        proc print data=bal; run;
+
+NOTE: There were 1 observations read from the data set WORK.BAL.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

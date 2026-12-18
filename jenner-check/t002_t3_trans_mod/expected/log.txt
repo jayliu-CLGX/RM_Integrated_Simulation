@@ -1,0 +1,240 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* mock inputs for %T3_trans_mod from macro_rollrateplot_text.sas: observed loan performance plus two sets of predicted rollrates */
+4          %let dataperiod=5;
+5
+6          data performance;
+7          	length mba_stat lagstat $1;
+8          	input runid period mba_stat $ lagstat $;
+9          	datalines;
+27         ;
+28         run;
+
+NOTE: The data set WORK.PERFORMANCE has 17 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+29
+30         data roll;
+31         	input runid period s_3_p0 s_3_c s_3_3 s_3_6 s30 sum3ob;
+32         	datalines;
+37         ;
+38         run;
+
+NOTE: The data set WORK.ROLL has 4 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+39
+40         data rollnd;
+41         	input runid period s_3_p0 s_3_c s_3_3 s_3_6 s30 sum3ob;
+42         	datalines;
+47         ;
+48         run;
+
+NOTE: The data set WORK.ROLLND has 4 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+49
+50         /* ---- macro copied unchanged from macro_rollrateplot_text.sas ---- */
+51         %macro T3_trans_mod(dir,dir1,groupby,plotby);
+52
+53         data tmp1;
+54         set performance;
+55         where mba_stat in('C','3','0','6') and lagstat= '3';
+56         t30=mba_stat='0';
+57         t33=mba_stat='3';
+58         t3c=mba_stat='C';
+59         t36=mba_stat='6';
+60         run;
+61         proc sql;
+62         create table agg1 as
+63         select mean(t30) as actual_30,
+64         mean(t33) as actual_33,
+65         mean(t3c) as actual_3c,
+66         mean(t36) as actual_36,
+67         runid
+68         from tmp1
+69         group by &groupby.;
+70         quit;
+71         run;
+72         data tmp2b;
+73         set roll(where=(period<=&dataperiod) rename=(s_3_p0=predicted_30 s_3_c=predicted_3c s_3_3=predicted_33
+74         s_3_6=predicted_36));
+75         predicted_30=predicted_30*s30 /sum3ob;
+76         predicted_33=predicted_33*s30 /sum3ob;
+77         predicted_3c=predicted_3c*s30 /sum3ob;
+78         predicted_36=predicted_36*s30 /sum3ob;
+79         run;
+80         proc sql;
+81         create table agg2 as
+82         select sum(predicted_30) as dialed_30,
+83         sum(predicted_33) as dialed_33,
+84         sum(predicted_3c) as dialed_3c,
+85         sum(predicted_36) as dialed_36,
+86         runid
+87         from tmp2b
+88         group by &groupby.;
+89         quit;
+90         run;
+91         data tmp2b;
+92         set rollnd(where=(period<=&dataperiod) rename=(s_3_p0=predicted_30 s_3_c=predicted_3c s_3_3=predicted_33
+93         s_3_6=predicted_36));
+94         predicted_30=predicted_30*s30 /sum3ob;
+95         predicted_33=predicted_33*s30 /sum3ob;
+96         predicted_3c=predicted_3c*s30 /sum3ob;
+97         predicted_36=predicted_36*s30 /sum3ob;
+98         run;
+99         proc sql;
+100        create table agg3 as
+101        select sum(predicted_30) as nodialed_30,
+102        sum(predicted_33) as nodialed_33,
+103        sum(predicted_3c) as nodialed_3c,
+104        sum(predicted_36) as nodialed_36,
+105        runid
+106        from tmp2b
+107        group by &groupby.;
+108        quit;
+109        run;
+110
+111        data &dir.agg3;
+112        merge agg1 agg2 agg3;
+113        run;
+114        options orientation=landscape;
+115        ods pdf file= "&dir1./trans3.pdf";
+116        options orientation=landscape;
+117        ods listing close;
+118        ods printer close;
+119        proc gplot data=&dir.agg3;
+120        plot (actual_30 dialed_30 nodialed_30) * &plotby. / overlay legend=legend1
+121        haxis= 1 to 5 by 1;
+122        title '';
+123        run;
+124        proc gplot data=&dir.agg3;
+125        plot (actual_3c dialed_3c nodialed_3c) * &plotby. / overlay legend=legend1
+126        haxis= 1 to 5 by 1;
+127        title '';
+128        run;
+129        proc gplot data=&dir.agg3;
+130        plot (actual_33 dialed_33 nodialed_33) * &plotby. / overlay legend=legend1
+131        haxis= 1 to 5 by 1;
+132        title '';
+133        run;
+134        proc gplot data=&dir.agg3;
+135        plot (actual_36 dialed_36 nodialed_36) * &plotby./ overlay legend=legend1
+136        haxis= 1 to 5 by 1;
+137        title '';
+138        run;
+139        ods pdf close;
+140        ods listing;
+141        data _null_;
+142        set _null_;
+143        run;
+144
+145        %mend;
+146
+147        /* ---- call ---- */
+148        %T3_trans_mod(work.,.,runid,runid);
+
+NOTE: There were 15 observations read from the data set WORK.PERFORMANCE.
+      WHERE mba_stat in ('C', '3', '0', '6') and (lagstat='3');
+NOTE: The data set WORK.TMP1 has 15 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK.AGG1 created, with 2 rows and 5 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.ROLL.
+      WHERE period<=5;
+NOTE: The data set WORK.TMP2B has 4 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK.AGG2 created, with 2 rows and 5 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.ROLLND.
+      WHERE period<=5;
+NOTE: The data set WORK.TMP2B has 4 observations and 8 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK.AGG3 created, with 2 rows and 5 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 2 observations read from the data set WORK.AGG1.
+NOTE: There were 2 observations read from the data set WORK.AGG2.
+NOTE: There were 2 observations read from the data set WORK.AGG3.
+NOTE: The data set WORK.AGG3 has 2 observations and 13 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Option ORIENTATION changed to LANDSCAPE.
+NOTE: Option ORIENTATION changed to LANDSCAPE.
+NOTE: ODS PRINTER CLOSE: no active destination; statement ignored.
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE GPLOT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: ODS PDF: rendering images at 150 DPI.
+NOTE: ODS PDF: wrote report to /tmp/work/r_1782a282507742f1b0300c74cfa8ed5f/trans3.pdf.
+
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+149
+150        proc print data=agg3; run;
+
+NOTE: There were 2 observations read from the data set WORK.AGG3.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
