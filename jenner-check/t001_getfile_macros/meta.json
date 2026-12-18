@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_getfile_macros",
+  "source_file": "macro_getfile.sas",
+  "source_blob_sha": "6e8e2c94d417307b909f790457c012b19e4e828d",
+  "source_commit": "781ce227378ce15b2f4a13fc8a55f67988199e56",
+  "notes": "%getfile_rollrate, %getfile_trans and %getfile_balances from macro_getfile.sas, copied unchanged and called against mock Rollrate/Trans/Balances CSVs written inline (2 simulation ids, 3-4 rows each)."
+}

@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-18T18:14:07.247560Z",
+  "_captured_run_id": "r_45a8aa218f0a4c49ac94848a82560446",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.ROLL1 has 3 observations and 5 variables.",
+    "NOTE: The data set WORK.ROLL2 has 3 observations and 5 variables.",
+    "NOTE: The data set WORK.ROLL has 6 observations and 5 variables.",
+    "NOTE: The data set WORK.TRANS1 has 3 observations and 6 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

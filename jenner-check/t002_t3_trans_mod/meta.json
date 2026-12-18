@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_t3_trans_mod",
+  "source_file": "macro_rollrateplot_text.sas",
+  "source_blob_sha": "698575300ca4650168d8178fc929bf7dc8ddc7d7",
+  "source_commit": "781ce227378ce15b2f4a13fc8a55f67988199e56",
+  "notes": "%T3_trans_mod from macro_rollrateplot_text.sas, copied unchanged and called against small inline performance and predicted-rollrate datasets; the PDF/GPLOT step runs as written."
+}
